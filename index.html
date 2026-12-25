@@ -67,7 +67,7 @@ body.joue #accueil{display:none}
 <script>
 {
   // Rempli par outils/web.sh : nom demandé par le moteur, morceaux servis, taille totale.
-  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin", "moteur-2.bin"]}, {"nom": "index.pck", "taille": 42249760, "morceaux": ["jeu-1.bin", "jeu-2.bin"]}];
+  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin?v=0794ee210232", "moteur-2.bin?v=c1d49eaf6a18"]}, {"nom": "index.pck", "taille": 42249760, "morceaux": ["jeu-1.bin?v=e69fbc504f4f", "jeu-2.bin?v=ef9ead24c9c4"]}];
   const $ = id => document.getElementById(id);
   const total = FICHIERS.reduce((n, f) => n + f.taille, 0);
   const charges = {};
@@ -98,7 +98,7 @@ body.joue #accueil{display:none}
     try {
       for (const f of FICHIERS) {
         const b = new Blob(await Promise.all(f.morceaux.map(morceau)));
-        if (b.size !== f.taille) throw new Error(f.nom + " incomplet");
+        if (b.size !== f.taille) throw Object.assign(new Error(f.nom + " incomplet"), { perime: true });
         charges[f.nom] = b;
       }
       $("jauge").hidden = true;
@@ -106,6 +106,12 @@ body.joue #accueil{display:none}
     } catch (e) {
       console.error(e);
       // L'artefact Claude refuse les .bin aux visiteurs non connectés : on les envoie sur GitHub Pages.
+      // Page gardée en mémoire par le navigateur pendant une mise à jour : on reprend la page à neuf, une seule fois.
+      if (e.perime && !location.search.includes("neuf=")) {
+        const u = new URL(location.href);
+        u.searchParams.set("neuf", Date.now());
+        return location.replace(u);
+      }
       const refuse = e.statut === 403;
       dire(refuse ? "Le jeu s'ouvre sur sa propre page, sans compte." : "Le chargement a échoué. Vérifie ta connexion, puis réessaie.");
       $("ailleurs").hidden = !refuse;
