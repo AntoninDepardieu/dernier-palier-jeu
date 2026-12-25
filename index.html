@@ -18,10 +18,10 @@ h1 span{display:block;color:var(--jaune)}
 #etat{flex:1 1 100%;margin:0}
 #jauge{flex:1 1 100%;height:12px;background:#22323d;border-radius:3px;overflow:hidden}
 #jauge i{display:block;height:100%;width:0;background:var(--jaune)}
-button{min-height:48px;border:0;border-radius:6px;padding:6px 22px;font:400 26px/1 "Bebas Neue",Impact,sans-serif;cursor:pointer;background:#3a4c57;color:var(--os)}
-#jouer{background:var(--jaune);color:var(--nuit);font-size:36px;padding:8px 44px}
+button,#ailleurs{min-height:48px;border:0;border-radius:6px;padding:6px 22px;font:400 26px/1 "Bebas Neue",Impact,sans-serif;cursor:pointer;background:#3a4c57;color:var(--os)}
+#jouer,#ailleurs{background:var(--jaune);color:var(--nuit);font-size:36px;padding:8px 44px;text-decoration:none}
 #jouer:disabled{opacity:.45;cursor:default}
-button:focus-visible{outline:3px solid var(--os);outline-offset:3px}
+button:focus-visible,#ailleurs:focus-visible{outline:3px solid var(--os);outline-offset:3px}
 dialog{max-width:680px;width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:0;border-radius:8px;padding:22px;background:#151d25;color:var(--os)}
 dialog::backdrop{background:#0b1016cc}
 h2{font:400 32px/1.05 "Bebas Neue",Impact,sans-serif;color:var(--jaune);margin:0 0 8px}
@@ -44,6 +44,7 @@ body.joue #accueil{display:none}
     <p id="etat" role="status">Chargement du jeu</p>
     <div id="jauge"><i></i></div>
     <button id="jouer" disabled>Jouer</button>
+    <a id="ailleurs" href="https://antonindepardieu.github.io/dernier-palier-jeu/" target="_blank" rel="noopener" hidden>Jouer</a>
     <button id="aide">Commandes et retours</button>
   </section>
 </main>
@@ -104,9 +105,11 @@ body.joue #accueil{display:none}
       dire("Prêt. Mets le son, c'est mieux.");
     } catch (e) {
       console.error(e);
-      dire(e.statut === 403
-        ? "L'hébergeur ne donne pas les fichiers du jeu aux visiteurs de ce lien public. Demande à Antonin la version Mac, Windows ou Android."
-        : "Le chargement a échoué. Vérifie ta connexion, puis réessaie.");
+      // L'artefact Claude refuse les .bin aux visiteurs non connectés : on les envoie sur GitHub Pages.
+      const refuse = e.statut === 403;
+      dire(refuse ? "Le jeu s'ouvre sur sa propre page, sans compte." : "Le chargement a échoué. Vérifie ta connexion, puis réessaie.");
+      $("ailleurs").hidden = !refuse;
+      $("jouer").hidden = $("jauge").hidden = refuse;
       $("jouer").textContent = "Réessayer";
     }
     enCours = false;
