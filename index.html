@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dernier Palier</title>
+<meta name="claude:search" content="Dernier Palier, jeu de survie zombie jouable dans le navigateur. Roguelike en 2D vu de dessus : on fouille une ville générée, on monte de niveau, on choisit des bonus, puis on bat un boss après dix minutes. Version de test 0.7, au clavier, à la manette ou au doigt. Affiche sérigraphiée de nuit.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Open+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--nuit:#0b1016;--os:#efe8d8;--jaune:#f2b632;--gris:#b4bdc0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--nuit);color:var(--os);font:17px/1.5 "Open Sans",system-ui,sans-serif}
+#canvas{display:block;outline:0;touch-action:none}
+#accueil{position:fixed;inset:0;overflow:auto;background:#22323d url(couverture.webp) 72% top/cover no-repeat;display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:clamp(16px,4vw,48px)}
+h1{margin:0;font:400 clamp(60px,min(12vw,22vh),150px)/.86 "Bebas Neue",Impact,sans-serif;text-shadow:0 5px 0 #0b1016;transform:rotate(-3deg);transform-origin:left top;padding-top:12px}
+h1 span{display:block;color:var(--jaune)}
+#bas{display:flex;flex-wrap:wrap;gap:12px;align-items:center;max-width:620px;background:#0b1016ee;padding:16px;border-radius:8px}
+#etat{flex:1 1 100%;margin:0}
+#jauge{flex:1 1 100%;height:12px;background:#22323d;border-radius:3px;overflow:hidden}
+#jauge i{display:block;height:100%;width:0;background:var(--jaune)}
+button{min-height:48px;border:0;border-radius:6px;padding:6px 22px;font:400 26px/1 "Bebas Neue",Impact,sans-serif;cursor:pointer;background:#3a4c57;color:var(--os)}
+#jouer{background:var(--jaune);color:var(--nuit);font-size:36px;padding:8px 44px}
+#jouer:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--os);outline-offset:3px}
+dialog{max-width:680px;width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;border:0;border-radius:8px;padding:22px;background:#151d25;color:var(--os)}
+dialog::backdrop{background:#0b1016cc}
+h2{font:400 32px/1.05 "Bebas Neue",Impact,sans-serif;color:var(--jaune);margin:0 0 8px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0 0 22px}
+dt{font-weight:600}dd{margin:0;color:var(--gris)}
+ol{margin:0 0 20px;padding-left:24px}
+#tourne{display:none;position:fixed;inset:0;margin:0;background:var(--nuit);place-content:center;text-align:center;padding:24px;font-size:20px}
+h2:focus{outline:0}
+body.joue #accueil{display:none}
+@media(orientation:portrait){#accueil{background-position:86% top}}
+@media(orientation:portrait) and (pointer:coarse){body.joue #tourne{display:grid}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Ce navigateur ne peut pas afficher le jeu.</canvas>
+<main id="accueil">
+  <h1>Dernier <span>Palier</span></h1>
+  <section id="bas">
+    <p id="etat" role="status">Chargement du jeu</p>
+    <div id="jauge"><i></i></div>
+    <button id="jouer" disabled>Jouer</button>
+    <button id="aide">Commandes et retours</button>
+  </section>
+</main>
+<p id="tourne">Tourne ton téléphone à l'horizontale pour jouer.</p>
+<dialog id="notice" aria-labelledby="t1">
+  <h2 id="t1" tabindex="-1" autofocus>Le but</h2>
+  <p>Tiens dix minutes, bats le boss, puis atteins l'hélicoptère. L'arme tire toute seule : toi, tu bouges, tu esquives et tu fouilles.</p>
+  <h2>Au clavier</h2>
+  <dl><dt>Bouger</dt><dd>ZQSD, flèches ou clic gauche tenu</dd><dt>Esquiver</dt><dd>Espace</dd><dt>Changer d'arme</dt><dd>A, Tab ou molette</dd><dt>Viser</dt><dd>automatique, ou clic droit tenu</dd><dt>Fouiller</dt><dd>rester dans le cercle</dd><dt>Pause</dt><dd>Échap</dd></dl>
+  <h2>Au doigt</h2>
+  <dl><dt>Bouger</dt><dd>glisser le doigt</dd><dt>Esquiver</dt><dd>bouton ESQUIVE, à droite</dd><dt>Changer d'arme</dt><dd>bouton ARME, à gauche</dd></dl>
+  <h2>À la manette</h2>
+  <dl><dt>Bouger</dt><dd>stick gauche</dd><dt>Viser</dt><dd>stick droit</dd><dt>Esquiver</dt><dd>A</dd><dt>Changer d'arme</dt><dd>Y</dd></dl>
+  <h2>Ce qui m'aide le plus</h2>
+  <ol><li>Ton appareil et ton navigateur.</li><li>Le temps tenu à tes trois premières parties, et ce qui t'a tué.</li><li>Un moment où tu n'as pas compris quoi faire.</li><li>Trop facile, trop dur, ou bien ? À quelle minute ?</li><li>Des saccades, un texte trop petit, un son bizarre ?</li><li>Les défis : trop longs, récompenses intéressantes ou non ?</li><li>As-tu eu envie de relancer une partie ?</li></ol>
+  <p>Version de test 0.7. Ta progression reste dans ce navigateur. Les publicités du jeu sont fausses.</p>
+  <button id="fermer">Fermer</button>
+</dialog>
+<script src="index.js"></script>
+<script>
+{
+  // Rempli par outils/web.sh : nom demandé par le moteur, morceaux servis, taille totale.
+  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin", "moteur-2.bin"]}, {"nom": "index.pck", "taille": 42248240, "morceaux": ["jeu-1.bin", "jeu-2.bin"]}];
+  const $ = id => document.getElementById(id);
+  const total = FICHIERS.reduce((n, f) => n + f.taille, 0);
+  const charges = {};
+  let recu = 0, enCours = false;
+
+  const dire = t => { $("etat").textContent = t; };
+  const Mo = n => Math.round(n / 1e6);
+
+  async function morceau(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw Object.assign(new Error(url + " : " + r.status), { statut: r.status });
+    const l = r.body.getReader(), bouts = [];
+    for (;;) {
+      const { done, value } = await l.read();
+      if (done) return new Blob(bouts);
+      bouts.push(value);
+      recu += value.length;
+      document.querySelector("#jauge i").style.width = Math.min(100, recu / total * 100) + "%";
+      dire(`Chargement du jeu : ${Mo(recu)} sur ${Mo(total)} Mo`);
+    }
+  }
+
+  async function charger() {
+    enCours = true;
+    recu = 0;
+    $("jouer").disabled = true;
+    $("jouer").textContent = "Jouer";
+    try {
+      for (const f of FICHIERS) {
+        const b = new Blob(await Promise.all(f.morceaux.map(morceau)));
+        if (b.size !== f.taille) throw new Error(f.nom + " incomplet");
+        charges[f.nom] = b;
+      }
+      $("jauge").hidden = true;
+      dire("Prêt. Mets le son, c'est mieux.");
+    } catch (e) {
+      console.error(e);
+      dire(e.statut === 403
+        ? "L'hébergeur ne donne pas les fichiers du jeu aux visiteurs de ce lien public. Demande à Antonin la version Mac, Windows ou Android."
+        : "Le chargement a échoué. Vérifie ta connexion, puis réessaie.");
+      $("jouer").textContent = "Réessayer";
+    }
+    enCours = false;
+    $("jouer").disabled = false;
+  }
+
+  // Le moteur demande ses deux gros fichiers par leur nom : on lui rend ceux déjà reçus.
+  const fetchPage = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    const b = charges[String(u.url || u).split("/").pop()];
+    return b ? Promise.resolve(new Response(b)) : fetchPage(u, o);
+  };
+
+  async function jouer() {
+    if (enCours) return;
+    if (FICHIERS.some(f => !charges[f.nom])) return charger();
+    enCours = true;
+    $("jouer").disabled = true;
+    dire("Démarrage");
+    if (matchMedia("(pointer:coarse)").matches) {
+      try {
+        await document.documentElement.requestFullscreen();
+        await screen.orientation.lock("landscape");
+      } catch (e) { /* refusé sur iPhone et dans certains cadres : on joue dans la page */ }
+    }
+    try {
+      const manque = Engine.getMissingFeatures({ threads: false });
+      if (manque.length) throw new Error(manque.join(", "));
+      const tailles = Object.fromEntries(FICHIERS.map(f => [f.nom, f.taille]));
+      await new Engine({ args: [], canvasResizePolicy: 2, executable: "index", fileSizes: tailles, focusCanvas: true, gdextensionLibs: [] }).startGame();
+      for (const f of FICHIERS) delete charges[f.nom];
+      document.body.classList.add("joue");
+      $("canvas").focus();
+    } catch (e) {
+      console.error(e);
+      dire("Le jeu n'a pas démarré. Essaie avec Chrome, Edge ou Firefox à jour, puis recharge la page.");
+    }
+  }
+
+  // Tests : « ?muet » ou « #muet » coupe la sortie sans changer de pilote audio, et garde de quoi mesurer le signal.
+  if (location.hash === "#muet" || new URLSearchParams(location.search).has("muet")) {
+    const brancher = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (vers, ...reste) {
+      if (vers !== this.context.destination) return brancher.call(this, vers, ...reste);
+      const mesure = window.mesure = this.context.createAnalyser();
+      const zero = this.context.createGain();
+      zero.gain.value = 0;
+      brancher.call(this, mesure);
+      brancher.call(mesure, zero);
+      return brancher.call(zero, vers);
+    };
+  }
+
+  $("jouer").addEventListener("click", jouer);
+  $("aide").addEventListener("click", () => $("notice").showModal());
+  $("fermer").addEventListener("click", () => $("notice").close());
+  charger();
+}
+</script>
+</body>
+</html>
