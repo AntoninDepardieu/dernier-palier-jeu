@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dernier Palier</title>
-<meta name="claude:search" content="Dernier Palier, jeu de survie zombie jouable dans le navigateur. Roguelike en 2D vu de dessus : on fouille une ville générée, on monte de niveau, on choisit des bonus, puis on bat un boss après dix minutes. Version de test 0.7.1, au clavier, à la manette ou au doigt. Affiche sérigraphiée de nuit.">
+<meta name="claude:search" content="Dernier Palier, jeu de survie zombie jouable dans le navigateur. Roguelike en 2D vu de dessus : on fouille une ville générée, on monte de niveau, on choisit des bonus, puis on bat un boss après dix minutes. Version de test 0.8, au clavier, à la manette ou au doigt. Affiche sérigraphiée de nuit.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Open+Sans:wght@400;600&display=swap">
 <style>
@@ -51,23 +51,23 @@ body.joue #accueil{display:none}
 <p id="tourne">Tourne ton téléphone à l'horizontale pour jouer.</p>
 <dialog id="notice" aria-labelledby="t1">
   <h2 id="t1" tabindex="-1" autofocus>Le but</h2>
-  <p>Tiens dix minutes, bats le boss, puis atteins l'hélicoptère. L'arme tire toute seule : toi, tu bouges, tu esquives et tu fouilles.</p>
+  <p>Tiens dix minutes, bats le boss, puis atteins l'hélicoptère. L'arme tire toute seule : toi, tu bouges, tu cours et tu fouilles.</p>
   <h2>Au clavier</h2>
-  <dl><dt>Bouger</dt><dd>ZQSD, flèches ou clic gauche tenu</dd><dt>Esquiver</dt><dd>Espace</dd><dt>Changer d'arme</dt><dd>A, Tab ou molette</dd><dt>Viser</dt><dd>automatique, ou clic droit tenu</dd><dt>Fouiller</dt><dd>rester dans le cercle</dd><dt>Pause</dt><dd>Échap</dd></dl>
+  <dl><dt>Bouger</dt><dd>ZQSD, flèches ou clic gauche tenu</dd><dt>Courir</dt><dd>Espace tenu</dd><dt>Changer d'arme</dt><dd>A, Tab ou molette</dd><dt>Viser</dt><dd>automatique, ou clic droit tenu</dd><dt>Fouiller</dt><dd>rester dans le cercle</dd><dt>Pause</dt><dd>Échap</dd></dl>
   <h2>Au doigt</h2>
-  <dl><dt>Bouger</dt><dd>glisser le doigt</dd><dt>Esquiver</dt><dd>bouton ESQUIVE, à droite</dd><dt>Changer d'arme</dt><dd>bouton ARME, à gauche</dd></dl>
+  <dl><dt>Bouger</dt><dd>glisser le doigt</dd><dt>Courir</dt><dd>bouton COURIR tenu, à droite</dd><dt>Changer d'arme</dt><dd>bouton ARME, à gauche</dd></dl>
   <h2>À la manette</h2>
-  <dl><dt>Bouger</dt><dd>stick gauche</dd><dt>Viser</dt><dd>stick droit</dd><dt>Esquiver</dt><dd>A</dd><dt>Changer d'arme</dt><dd>Y</dd></dl>
+  <dl><dt>Bouger</dt><dd>stick gauche</dd><dt>Viser</dt><dd>stick droit</dd><dt>Courir</dt><dd>A tenu</dd><dt>Changer d'arme</dt><dd>Y</dd></dl>
   <h2>Ce qui m'aide le plus</h2>
   <ol><li>Ton appareil et ton navigateur.</li><li>Le temps tenu à tes trois premières parties, et ce qui t'a tué.</li><li>Un moment où tu n'as pas compris quoi faire.</li><li>Trop facile, trop dur, ou bien ? À quelle minute ?</li><li>Des saccades, un texte trop petit, un son bizarre ?</li><li>Les défis : trop longs, récompenses intéressantes ou non ?</li><li>As-tu eu envie de relancer une partie ?</li></ol>
-  <p>Version de test 0.7.1. Ta progression reste dans ce navigateur. Les publicités du jeu sont fausses.</p>
+  <p>Version de test 0.8. Ta progression reste dans ce navigateur. Les publicités du jeu sont fausses.</p>
   <button id="fermer">Fermer</button>
 </dialog>
 <script src="index.js"></script>
 <script>
 {
   // Rempli par outils/web.sh : nom demandé par le moteur, morceaux servis, taille totale.
-  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin?v=0794ee210232", "moteur-2.bin?v=c1d49eaf6a18"]}, {"nom": "index.pck", "taille": 42249760, "morceaux": ["jeu-1.bin?v=e69fbc504f4f", "jeu-2.bin?v=ef9ead24c9c4"]}];
+  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin?v=0794ee210232", "moteur-2.bin?v=c1d49eaf6a18"]}, {"nom": "index.pck", "taille": 42384116, "morceaux": ["jeu-1.bin?v=e1f5d14e32ab", "jeu-2.bin?v=19d34224eff0"]}];
   const $ = id => document.getElementById(id);
   const total = FICHIERS.reduce((n, f) => n + f.taille, 0);
   const charges = {};
