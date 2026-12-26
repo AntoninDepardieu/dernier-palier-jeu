@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dernier Palier</title>
-<meta name="claude:search" content="Dernier Palier, jeu de survie zombie jouable dans le navigateur. Roguelike en 2D vu de dessus : on fouille une ville générée, on monte de niveau, on choisit des bonus, puis on bat un boss après dix minutes. Version de test 0.9.19, au clavier, à la manette ou au doigt. Affiche sérigraphiée de nuit.">
+<meta name="claude:search" content="Dernier Palier, jeu de survie zombie jouable dans le navigateur. Roguelike en 2D vu de dessus : on fouille une ville générée, on monte de niveau, on choisit des bonus, puis on bat un boss après dix minutes. Version de test 0.9.20, au clavier, à la manette ou au doigt. Affiche sérigraphiée de nuit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Open+Sans:wght@400;600&display=swap">
 <style>
@@ -57,7 +57,7 @@ body.joue #accueil{display:none}
   <dl><dt>Bouger</dt><dd>stick gauche</dd><dt>Viser</dt><dd>stick droit</dd><dt>Esquiver</dt><dd>A</dd><dt>Changer d'arme</dt><dd>Y</dd></dl>
   <h2>Ce qui m'aide le plus</h2>
   <ol><li>Ton appareil et ton navigateur.</li><li>Le temps tenu à tes trois premières parties, et ce qui t'a tué.</li><li>Un moment où tu n'as pas compris quoi faire.</li><li>Trop facile, trop dur, ou bien ? À quelle minute ?</li><li>Des saccades, un texte trop petit, un son bizarre ?</li><li>Les défis : trop longs, récompenses intéressantes ou non ?</li><li>As-tu eu envie de relancer une partie ?</li></ol>
-  <p>Version de test 0.9.19. Ta progression reste dans ce navigateur. Les publicités du jeu sont fausses.</p>
+  <p>Version de test 0.9.20. Ta progression reste dans ce navigateur. Les publicités du jeu sont fausses.</p>
   <button id="fermer">Fermer</button>
 </dialog>
 <script>// Son du navigateur : une réserve qui ne se vide plus quand le jeu travaille beaucoup (demandes 9.56 et 9.59).
@@ -190,7 +190,7 @@ body.joue #accueil{display:none}
 <script>
 {
   // Rempli par outils/web.sh : nom demandé par le moteur, morceaux servis, taille totale.
-  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin?v=0794ee210232", "moteur-2.bin?v=c1d49eaf6a18"]}, {"nom": "index.pck", "taille": 62602476, "morceaux": ["jeu-1.bin?v=016e7703c4b9", "jeu-2.bin?v=606cfa9051ac", "jeu-3.bin?v=7856bf0ba57e"]}];
+  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin?v=0794ee210232", "moteur-2.bin?v=c1d49eaf6a18"]}, {"nom": "index.pck", "taille": 62700308, "morceaux": ["jeu-1.bin?v=2cb7aa76be32", "jeu-2.bin?v=fc90cbaad912", "jeu-3.bin?v=379f85ae0945"]}];
   const $ = id => document.getElementById(id);
   const total = FICHIERS.reduce((n, f) => n + f.taille, 0);
   const charges = {};
