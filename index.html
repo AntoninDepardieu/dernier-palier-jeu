@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Dernier Palier</title>
-<meta name="claude:search" content="Dernier Palier, jeu de survie zombie jouable dans le navigateur. Roguelike en 2D vu de dessus : on fouille une ville générée, on monte de niveau, on choisit des bonus, puis on bat un boss après dix minutes. Version de test 0.9.11, au clavier, à la manette ou au doigt. Affiche sérigraphiée de nuit.">
+<meta name="claude:search" content="Dernier Palier, jeu de survie zombie jouable dans le navigateur. Roguelike en 2D vu de dessus : on fouille une ville générée, on monte de niveau, on choisit des bonus, puis on bat un boss après dix minutes. Version de test 0.9.12, au clavier, à la manette ou au doigt. Affiche sérigraphiée de nuit.">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Open+Sans:wght@400;600&display=swap">
 <style>
@@ -57,14 +57,140 @@ body.joue #accueil{display:none}
   <dl><dt>Bouger</dt><dd>stick gauche</dd><dt>Viser</dt><dd>stick droit</dd><dt>Esquiver</dt><dd>A</dd><dt>Changer d'arme</dt><dd>Y</dd></dl>
   <h2>Ce qui m'aide le plus</h2>
   <ol><li>Ton appareil et ton navigateur.</li><li>Le temps tenu à tes trois premières parties, et ce qui t'a tué.</li><li>Un moment où tu n'as pas compris quoi faire.</li><li>Trop facile, trop dur, ou bien ? À quelle minute ?</li><li>Des saccades, un texte trop petit, un son bizarre ?</li><li>Les défis : trop longs, récompenses intéressantes ou non ?</li><li>As-tu eu envie de relancer une partie ?</li></ol>
-  <p>Version de test 0.9.11. Ta progression reste dans ce navigateur. Les publicités du jeu sont fausses.</p>
+  <p>Version de test 0.9.12. Ta progression reste dans ce navigateur. Les publicités du jeu sont fausses.</p>
   <button id="fermer">Fermer</button>
 </dialog>
+<script>// Son du navigateur : une réserve qui ne se vide plus quand le jeu travaille beaucoup (demandes 9.56 et 9.59).
+// Le jeu et le mélange du son partagent un seul fil. Le moteur ne mélange que quand un message du lecteur audio passe,
+// et ces messages attendent derrière les images : la réserve se vide alors que l'image reste fluide.
+// Ici, on remplit la réserve juste avant et juste après chaque image, sans attendre les messages.
+// Va avec son.worklet.js, qui compte ce qui est vraiment joué. Essai : node outils/web/essai_son.mjs
+(function (fenetre) {
+  "use strict";
+  const BLOC = 128; // images de son par tour du lecteur
+  const CALME = 20000; // ms sans trou avant de rendre un peu de réserve
+  const LONG = 250; // ms : au-delà c'est un chargement, aucune réserve raisonnable ne le couvre
+
+  class Reserve {
+    constructor(canaux, base, instant, montre) {
+      this.canaux = canaux;
+      this.base = base; // réserve d'origine, en échantillons tous canaux confondus : le son reste aussi réactif
+      this.max = base * 2;
+      this.cible = base;
+      this.melange = base; // le lecteur démarre avec une réserve pleine de silence
+      this.joue = 0;
+      this.instant = instant; // position du lecteur, en images de son
+      this.montre = montre; // heure en ms
+      this.vu = instant();
+      this.vides = 0;
+      this.passage = this.trou = montre();
+      this.sourd = 0; // les trous d'avant cette position viennent d'un chargement
+      this.marge = base; // plus petite réserve vue depuis la dernière décision
+      this.patience = CALME;
+      this.rendu = false;
+      this.mixer = null; // fonction du moteur
+    }
+
+    avancer(ici) {
+      this.joue = Math.min(this.melange, this.joue + Math.max(0, ici - this.vu) * this.canaux);
+      this.vu = Math.max(this.vu, ici);
+    }
+
+    remplir() {
+      if (!this.mixer) return;
+      const m = this.montre(), ici = this.instant();
+      if (m - this.passage > LONG) this.sourd = ici + this.base / this.canaux;
+      this.passage = m;
+      this.avancer(ici);
+      this.marge = Math.min(this.marge, this.melange - this.joue);
+      const bloc = BLOC * this.canaux;
+      let manque = Math.floor((this.cible - (this.melange - this.joue)) / bloc) * bloc;
+      while (manque > 0) {
+        const n = Math.min(manque, this.base);
+        this.melange += n;
+        manque -= n;
+        this.mixer({ data: { cmd: "read", data: n } });
+      }
+    }
+
+    // Message du lecteur, parfois vieux de plusieurs images. Les deux comptes sont des maximums : le plus petit est le plus juste.
+    message(d) {
+      const ici = this.instant();
+      this.avancer(ici);
+      this.joue = Math.min(this.joue, d.total + Math.max(0, ici - d.image) * this.canaux);
+      this.remplir();
+      const m = this.montre(), pas = this.base / 4;
+      if (d.vides > this.vides) {
+        this.vides = d.vides;
+        if (d.image > this.sourd && this.cible < this.max) {
+          if (this.rendu) this.patience *= 2; // rendu trop tôt : attendre plus la prochaine fois
+          this.rendu = false;
+          this.cible += pas;
+        }
+      } else if (this.cible === this.base || m - this.trou < this.patience) return;
+      else if (this.marge > pas * 1.5) { // elle n'a pas servi : le son redevient plus réactif
+        this.cible -= pas;
+        this.rendu = true;
+      }
+      this.trou = m;
+      this.marge = this.cible;
+    }
+  }
+
+  if (typeof module !== "undefined") module.exports = { Reserve };
+  if (!fenetre || !fenetre.AudioWorkletNode) return;
+
+  let reserve = null, contexte = null;
+  const Noeud = fenetre.AudioWorkletNode;
+  const propriete = Object.getOwnPropertyDescriptor(MessagePort.prototype, "onmessage");
+
+  fenetre.AudioWorkletNode = class extends Noeud {
+    constructor(ctx, nom, options) {
+      super(ctx, nom, options);
+      if (nom !== "godot-processor") return;
+      contexte = ctx;
+      const port = this.port, canaux = options.outputChannelCount[0];
+      port.postMessage = function (m, ...reste) {
+        if (m && m.cmd === "start_nothreads")
+          reserve = fenetre.reserveSon = new Reserve(canaux, m.data[0].length, () => Math.round(ctx.currentTime * ctx.sampleRate), () => performance.now());
+        return MessagePort.prototype.postMessage.call(this, m, ...reste);
+      };
+      Object.defineProperty(port, "onmessage", {
+        get() { return propriete.get.call(this); },
+        set(f) {
+          if (reserve) reserve.mixer = f;
+          propriete.set.call(this, f && function (e) {
+            // Sans compte (ancien lecteur gardé en mémoire par le navigateur), le moteur fait comme avant.
+            if (reserve && e.data && e.data.cmd === "read" && e.data.total !== undefined) reserve.message(e.data);
+            else { if (reserve) reserve.mixer = null; f.call(this, e); }
+          });
+        },
+      });
+    }
+  };
+
+  const image = fenetre.requestAnimationFrame.bind(fenetre);
+  fenetre.requestAnimationFrame = f => image(t => {
+    if (reserve) reserve.remplir();
+    f(t);
+    if (reserve) reserve.remplir();
+  });
+
+  // Page cachée ou quittée : plus aucun son, même si le jeu n'a plus la main. Le jeu, lui, se met en pause (son/veille.gd).
+  const suivre = parti => {
+    if (!contexte || contexte.state === "closed") return;
+    (parti ? contexte.suspend() : contexte.resume()).catch(() => {}); // un iPhone peut attendre le prochain toucher
+  };
+  document.addEventListener("visibilitychange", () => suivre(document.hidden));
+  fenetre.addEventListener("pagehide", () => suivre(true));
+  fenetre.addEventListener("pageshow", () => suivre(document.hidden));
+})(typeof window === "undefined" ? null : window);
+</script>
 <script src="index.js"></script>
 <script>
 {
   // Rempli par outils/web.sh : nom demandé par le moteur, morceaux servis, taille totale.
-  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin?v=0794ee210232", "moteur-2.bin?v=c1d49eaf6a18"]}, {"nom": "index.pck", "taille": 51567344, "morceaux": ["jeu-1.bin?v=f97877623869", "jeu-2.bin?v=083cb7fc6eab", "jeu-3.bin?v=b1491d7704a4"]}];
+  const FICHIERS = [{"nom": "index.wasm", "taille": 37685705, "morceaux": ["moteur-1.bin?v=0794ee210232", "moteur-2.bin?v=c1d49eaf6a18"]}, {"nom": "index.pck", "taille": 57941096, "morceaux": ["jeu-1.bin?v=141052f35854", "jeu-2.bin?v=57f9e1daf475", "jeu-3.bin?v=98a5225e4f43"]}];
   const $ = id => document.getElementById(id);
   const total = FICHIERS.reduce((n, f) => n + f.taille, 0);
   const charges = {};
